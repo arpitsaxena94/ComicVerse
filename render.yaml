@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: comicverse
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/products
+    autoDeploy: true
+    disk:
+      name: comicverse-books
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: STORAGE_PATH
+        value: /var/data
+      - key: COOKIE_SECURE
+        value: "true"
