@@ -1,0 +1,32 @@
+name: ComicVerse Playwright smoke tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'playwright.config.js'
+      - 'tests/**'
+      - '.github/workflows/playwright.yml'
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install Playwright
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test live ComicVerse
+        run: npm run test:e2e
+        env:
+          COMICVERSE_URL: https://comicverse-891c.onrender.com
