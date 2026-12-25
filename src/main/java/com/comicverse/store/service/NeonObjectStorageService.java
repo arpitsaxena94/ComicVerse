@@ -9,6 +9,7 @@ import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
+import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import jakarta.annotation.PreDestroy;
 import java.net.URI;
@@ -29,7 +30,7 @@ public class NeonObjectStorageService {
             }
             client = S3Client.builder().region(Region.of(region)).endpointOverride(URI.create(endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
-                .forcePathStyle(true).build();
+                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build()).build();
         }
         return client;
     }
