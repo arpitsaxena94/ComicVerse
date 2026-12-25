@@ -1,0 +1,14 @@
+{
+  "name": "comicverse-browser-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Free Playwright smoke tests for the ComicVerse web application",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}
