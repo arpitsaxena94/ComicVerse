@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.*;
 import org.springframework.http.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+
 import java.nio.file.*;
 
 @RestController
@@ -17,28 +19,48 @@ public class DownloadController {
     private final DigitalPurchaseRepository purchases;
     private final NeonObjectStorageService objectStorage;
     @Value("${app.storage.path}") private String storage;
+
     public DownloadController(ProductRepository p, DigitalPurchaseRepository d, NeonObjectStorageService s) {
-        products=p; purchases=d; objectStorage=s;
+        products = p;
+        purchases = d;
+        objectStorage = s;
     }
 
     @GetMapping("/{productId}/{format}")
-    public ResponseEntity<Resource> download(@PathVariable Long productId,@PathVariable String format,HttpSession session) throws Exception {
-        Long uid=(Long)session.getAttribute("customerId");
-        if(uid==null) return ResponseEntity.status(401).build();
-        if(purchases.findByCustomerIdAndProductIdAndStatus(uid,productId,"PAID").isEmpty()) return ResponseEntity.status(403).build();
-        Product p=products.findById(productId).orElseThrow();
-        String file="pdf".equalsIgnoreCase(format)?p.getPdfPath():"epub".equalsIgnoreCase(format)?p.getEpubPath():null;
-        if(file==null) return ResponseEntity.notFound().build();
-        String type="pdf".equalsIgnoreCase(format)?"application/pdf":"application/epub+zip";
-        String filename=p.getTitle().replaceAll("[^a-zA-Z0-9-_]","_")+"."+format.toLowerCase();
-        if(file.startsWith("db:")) return ResponseEntity.ok().contentType(MediaType.parseMediaType(type))
-            .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\""+filename+"\"")
-            .body(new ByteArrayResource(objectStorage.download(file.substring(3))));
-        if(file.startsWith("neon:")) return ResponseEntity.status(503).build();
-        Path root=Paths.get(storage).toAbsolutePath().normalize(),path=root.resolve(file).normalize();
-        if(!path.startsWith(root)||!Files.exists(path)) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType(type))
-            .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\""+filename+"\"")
-            .body(new FileSystemResource(path));
+    @Transactional
+    public ResponseEntity<Resource> download(@PathVariable Long productId, @PathVariable String format,
+            HttpSession session) throws Exception {
+        Long userId = (Long) session.getAttribute("customerId");
+        if (userId == null) return ResponseEntity.status(401).build();
+        if (purchases.findByCustomerIdAndProductIdAndStatus(userId, productId, "PAID").isEmpty())
+            return ResponseEntity.status(403).build();
+
+        boolean pdf = "pdf".equalsIgnoreCase(format);
+        boolean epub = "epub".equalsIgnoreCase(format);
+        if (!pdf && !epub) return ResponseEntity.badRequest().build();
+
+        Product product = products.findById(productId).orElseThrow();
+        String file = pdf ? product.getPdfPath() : product.getEpubPath();
+        if (file == null || file.isBlank()) return ResponseEntity.notFound().build();
+
+        String type = pdf ? "application/pdf" : "application/epub+zip";
+        String filename = product.getTitle().replaceAll("[^a-zA-Z0-9-_]", "_") + (pdf ? ".pdf" : ".epub");
+        byte[] bytes;
+
+        if (!file.startsWith("db:")) {
+            String migrated = objectStorage.migrateLegacy(Paths.get(storage), file, "books");
+            if (migrated == null) return ResponseEntity.notFound().build();
+            if (pdf) product.setPdfPath(migrated); else product.setEpubPath(migrated);
+            products.save(product);
+            file = migrated;
+        }
+
+        bytes = objectStorage.download(file.substring(3));
+        if (bytes == null || bytes.length == 0) return ResponseEntity.notFound().build();
+
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(type))
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+            .body(new ByteArrayResource(bytes));
     }
 }
