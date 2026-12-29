@@ -64,6 +64,12 @@
           <article class="metric-card"><div class="metric-top"><span>Paid purchases</span><i>↗</i></div><strong id="metricSales">—</strong><small>Successful digital sales</small></article>
           <article class="metric-card"><div class="metric-top"><span>Pending payments</span><i>◷</i></div><strong id="metricPending">—</strong><small>Awaiting payment capture</small></article>
         </div>
+        <article class="dash-card storage-migration-card">
+          <div class="card-heading"><div><h3>Persistent file storage</h3><p>Move existing comic covers and digital editions from legacy disk paths into Neon PostgreSQL storage.</p></div><span class="live-tag">ADMIN ONLY</span></div>
+          <p class="storage-migration-note">Run this once after deployment. Existing product records are retained; files that are no longer present on the server will be reported as missing.</p>
+          <button class="btn btn-orange" id="runStorageMigration" type="button">Migrate files to Neon</button>
+          <pre id="storageMigrationResult" class="storage-migration-result hidden" aria-live="polite"></pre>
+        </article>
         <div class="analytics-grid">
           <article class="dash-card chart-card"><div class="card-heading"><div><h3>Collection breakdown</h3><p>Comics by category</p></div><span class="live-tag">LIVE DATA</span></div><div id="categoryChart" class="bar-chart"></div></article>
           <article class="dash-card"><div class="card-heading"><div><h3>Store snapshot</h3><p>Current catalogue and orders</p></div></div><div class="snapshot-row"><span>Customer accounts with purchases</span><b id="metricCustomers">—</b></div><div class="snapshot-row"><span>Physical orders</span><b id="metricOrders">—</b></div><div class="snapshot-row"><span>Digital revenue</span><b id="metricDigitalRevenue">—</b></div><div class="snapshot-row"><span>Order revenue</span><b id="metricOrderRevenue">—</b></div></article>
