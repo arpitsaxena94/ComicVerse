@@ -202,7 +202,7 @@ $('runStorageMigration').onclick = async () => {
       'Already persistent: ' + (result.alreadyPersistentFiles ?? 0),
       'Missing legacy files: ' + (result.missingLegacyFiles ?? 0),
       ...(result.missingFiles?.length ? ['', 'Missing file references:', ...result.missingFiles] : [])
-    ].join('\\n');
+    ].join('\n');
     toast('Storage migration completed.');
   } catch (error) {
     output.textContent = 'Migration failed: ' + error.message;
