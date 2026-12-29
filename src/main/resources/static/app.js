@@ -186,6 +186,32 @@ async function enterAdmin(me) {
 
 document.querySelectorAll('.side-link[data-section]').forEach(b => b.onclick = () => showAdminSection(b.dataset.section));
 document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => showAdminSection(b.dataset.goto));
+$('runStorageMigration').onclick = async () => {
+  const button = $('runStorageMigration');
+  const output = $('storageMigrationResult');
+  if (!confirm('Start storage migration? This will copy available legacy files into Neon and update their product paths.')) return;
+  button.disabled = true;
+  button.textContent = 'Migrating…';
+  output.classList.remove('hidden');
+  output.textContent = 'Migration running. Keep this page open…';
+  try {
+    const result = await api('/api/admin/books/storage/migrate', {method:'POST'});
+    output.textContent = [
+      'Storage: ' + (result.storage || 'Neon PostgreSQL'),
+      'Migrated files: ' + (result.migratedFiles ?? 0),
+      'Already persistent: ' + (result.alreadyPersistentFiles ?? 0),
+      'Missing legacy files: ' + (result.missingLegacyFiles ?? 0),
+      ...(result.missingFiles?.length ? ['', 'Missing file references:', ...result.missingFiles] : [])
+    ].join('\\n');
+    toast('Storage migration completed.');
+  } catch (error) {
+    output.textContent = 'Migration failed: ' + error.message;
+    toast(error.message, 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Migrate files to Neon';
+  }
+};
 $('quickAdd').onclick = $('addComicBtn').onclick = () => openComicForm();
 $('backToStore').onclick = () => showView('store');
 $('browseBtn').onclick = () => $('products').scrollIntoView({behavior:'smooth'});
