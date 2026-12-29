@@ -54,3 +54,11 @@
 .comic-buy-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.comic-buy-row b{margin-right:auto}
 .cart-qty{display:flex;align-items:center;gap:8px}.cart-qty button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px}
 @media(max-width:760px){.commerce-panel{padding:14px}.cart-row{gap:9px;padding:10px}.cart-row .cart-cover{width:42px;height:56px}.cart-summary{max-width:none}}
+
+
+/* Admin persistent storage migration */
+.storage-migration-card{margin:22px 0}
+.storage-migration-note{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 16px}
+.storage-migration-card button:disabled{opacity:.65;cursor:wait}
+.storage-migration-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;margin:16px 0 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f7f7f9;color:#292936;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+@media(max-width:760px){.storage-migration-card{padding:16px}.storage-migration-card .card-heading{align-items:flex-start;gap:10px}.storage-migration-card button{width:100%;min-height:46px}.storage-migration-result{font-size:11px}}
