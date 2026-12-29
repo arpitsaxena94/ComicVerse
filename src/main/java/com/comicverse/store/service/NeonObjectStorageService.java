@@ -2,6 +2,8 @@ package com.comicverse.store.service;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -13,8 +15,22 @@ import java.util.UUID;
 public class NeonObjectStorageService {
     private static final long MAX_STORED_FILE_BYTES = 100L * 1024 * 1024;
     private final JdbcTemplate jdbc;
+    @Value("${app.storage.backend:neon-postgres}") private String backend;
 
     public NeonObjectStorageService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    /** Fail closed: file uploads must never silently fall back to an ephemeral Render filesystem. */
+    @PostConstruct
+    public void verifyPersistentBackend() {
+        if (!"neon-postgres".equalsIgnoreCase(backend.trim())) {
+            throw new IllegalStateException("Unsupported file storage backend. ComicVerse requires neon-postgres.");
+        }
+        Boolean tableExists = jdbc.queryForObject(
+            "SELECT to_regclass('public.comicverse_stored_files') IS NOT NULL", Boolean.class);
+        if (!Boolean.TRUE.equals(tableExists)) {
+            throw new IllegalStateException("Persistent Neon storage table public.comicverse_stored_files is missing.");
+        }
+    }
 
     public void upload(String key, MultipartFile file, String contentType) throws IOException {
         if (file == null || file.isEmpty()) throw new IllegalArgumentException("File is empty");
@@ -35,6 +51,12 @@ public class NeonObjectStorageService {
             ON CONFLICT (storage_key) DO UPDATE
             SET content_type = EXCLUDED.content_type, file_data = EXCLUDED.file_data, created_at = now()
             """, key, safeType, bytes);
+        Integer persistedBytes = jdbc.queryForObject(
+            "SELECT octet_length(file_data) FROM comicverse_stored_files WHERE storage_key = ?",
+            Integer.class, key);
+        if (persistedBytes == null || persistedBytes != bytes.length) {
+            throw new IllegalStateException("Neon storage verification failed for uploaded file.");
+        }
     }
 
     /** Moves a legacy file from the Render disk into Neon and returns its new db: reference. */
